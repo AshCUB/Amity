@@ -201,7 +201,24 @@ a { color: inherit; }
   border-bottom: 1.5px solid var(--black);
 }
 .shelf-heading .count { font-family: var(--font-body); font-style: normal; font-size: 13px; opacity: 0.6; margin-left: auto; }
-.shelf-row { display: flex; gap: 32px; flex-wrap: wrap; }
+.shelf-row {
+  display: flex;
+  gap: 32px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 4px;
+  overscroll-behavior-x: contain;
+  /* room for the cover hover lift and shadow, which overflow clipping would otherwise cut off */
+  padding: 8px 4px 18px;
+  margin: -8px -4px -18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(35, 31, 32, 0.25) transparent;
+}
+.shelf-row > * { flex: none; scroll-snap-align: start; }
+.shelf-arrows { display: inline-flex; gap: 2px; margin-left: 4px; }
+.shelf-arrows .icon-btn { width: 32px; height: 32px; }
+.shelf-arrows .icon-btn svg { width: 20px; height: 20px; }
+.shelf-arrows .icon-btn:disabled { opacity: 0.3; cursor: default; background: transparent; }
 
 .book-card {
   width: 190px;
@@ -810,6 +827,154 @@ a.co-reader-card:hover { transform: translateY(-1px); }
 .empty-state img.spark { width: 64px; opacity: 1; }
 .empty-state.tall img.spark { width: 90px; }
 .empty-art.spark { width: 40px; opacity: 1; }
+
+/* ---------- Add a book / book details ---------- */
+.book-card-link { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; }
+.card-details-link { font-size: 12px; color: var(--purple); text-decoration: none; margin-top: -4px; align-self: flex-start; }
+.card-details-link:hover { text-decoration: underline; text-decoration-color: var(--yellow); }
+.add-book-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: 2px dashed rgba(35, 31, 32, 0.35);
+  box-shadow: none;
+  font-family: var(--font-header);
+  font-size: 17px;
+  color: var(--purple);
+}
+.add-book-cover::after { display: none; }
+.add-book-cover .plus { font-family: var(--font-body); font-size: 44px; line-height: 1; }
+.add-book:hover .add-book-cover { border-color: var(--purple); background: rgba(67, 79, 161, 0.06); box-shadow: none; }
+.cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 14px 16px 20px;
+  background: var(--purple);
+  color: #fff;
+  font-family: var(--font-header);
+  text-align: center;
+}
+.cover-fallback .title { font-size: 15px; line-height: 1.25; }
+.cover-fallback .author { font-size: 11px; font-style: italic; opacity: 0.85; }
+
+.add-hero { text-align: center; margin: 4px auto 36px; max-width: 620px; }
+.add-hero h1 { font-size: 36px; }
+.add-hero p { margin: 6px 0 18px; font-size: 16px; opacity: 0.8; }
+.add-search { padding: 12px 22px; font-size: 16px; }
+.result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 24px; }
+.result-card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; min-width: 0; }
+.result-card:hover .book-cover { transform: translateY(-4px) rotate(-0.6deg); box-shadow: 0 18px 30px -14px rgba(35,31,32,0.5); }
+.result-card .book-title { font-size: 14.5px; }
+.result-meta { font-size: 12px; opacity: 0.6; }
+.search-note { opacity: 0.7; margin: 0; }
+
+.link-btn { border: none; background: none; padding: 0; cursor: pointer; }
+.book-detail { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 44px; align-items: start; }
+.detail-cover { width: 100%; }
+.book-detail-main { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.book-detail-main h1 { font-size: 38px; line-height: 1.15; }
+.detail-author { font-family: var(--font-header); font-style: italic; font-size: 18px; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.detail-status { font-size: 13px; color: var(--purple); }
+.detail-note { margin: 4px 0 0; padding: 10px 14px; border-left: 3px solid var(--yellow); background: var(--cream-deep); border-radius: 0 12px 12px 0; font-size: 14px; max-width: 600px; }
+.detail-heading { align-self: stretch; margin: 24px 0 4px; }
+.detail-summary { max-width: 680px; font-family: var(--font-header); font-size: 16px; line-height: 1.65; }
+.detail-summary p { margin: 0 0 14px; }
+
+/* ---------- Emoji quick list + picker ---------- */
+.emoji-bar { margin-top: 6px; }
+.emoji-hot { display: flex; flex-wrap: nowrap; gap: 2px; }
+/* Always a single row: buttons shrink to fit narrow note boxes instead of wrapping. */
+.emoji-hot .emoji-btn { flex: 1 1 0; min-width: 0; max-width: 30px; }
+.emoji-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.emoji-btn:hover { background: var(--cream-deep); transform: scale(1.15); }
+.emoji-more { border: 1.5px dashed rgba(35, 31, 32, 0.35); font-family: var(--font-body); font-size: 16px; color: var(--purple); }
+.emoji-more:hover, .emoji-more.active { border-style: solid; border-color: var(--purple); background: rgba(67, 79, 161, 0.08); transform: none; }
+.emoji-picker { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); overflow: hidden; animation: fade-in 0.15s ease-out; }
+.emoji-tabs { display: flex; border-bottom: 1px solid var(--line); background: #fff; }
+.emoji-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 5px 0;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0.55;
+  border-bottom: 2px solid transparent;
+}
+.emoji-tab:hover { opacity: 1; }
+.emoji-tab.active { opacity: 1; border-bottom-color: var(--purple); }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 2px; padding: 6px; max-height: 150px; overflow-y: auto; }
+
+/* ---------- Spoilers ---------- */
+.spoiler { position: relative; }
+.spoiler:not(.revealed) .spoiler-content { filter: blur(5px); user-select: none; pointer-events: none; }
+.spoiler.revealed .spoiler-content { animation: fade-in 0.2s ease-out; }
+.spoiler-reveal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--black);
+  background: var(--cream);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgba(35, 31, 32, 0.35);
+}
+.spoiler-reveal:hover { background: var(--yellow); }
+.spoiler-hide {
+  border: none;
+  background: none;
+  padding: 0;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--purple);
+  cursor: pointer;
+}
+.spoiler-hide:hover { text-decoration: underline; text-decoration-color: var(--yellow); }
+.spoiler-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--black);
+  color: var(--cream);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  align-self: flex-start;
+}
+.spoiler-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; font-size: 13px; cursor: pointer; }
+.spoiler-toggle input { accent-color: var(--purple); width: 15px; height: 15px; margin: 0; }
+.spoiler-toggle .hint { flex-basis: 100%; padding-left: 23px; }
+
+@media (max-width: 720px) {
+  .book-detail { grid-template-columns: 1fr; gap: 24px; }
+  .detail-cover { width: 200px; }
+}
 
 @media (max-width: 1000px) {
   .home-grid { grid-template-columns: 1fr; }

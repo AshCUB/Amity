@@ -2,12 +2,15 @@ import { asset } from '../asset'
 import { Link } from 'react-router-dom'
 import Header from '../components/Header'
 import { SparkleIcon } from '../components/Icons'
+import { SpoilerTag } from '../components/Spoiler'
 import { books, friends } from '../data'
 import { loadNotes, loadProgress, loadReplies, loadSeen } from '../annotations'
 import { useSettings } from '../settings'
+import { useShelf } from '../shelf'
 
 export default function Profile() {
   const { settings, setOpen } = useSettings()
+  const shelf = useShelf()
   const name = settings.name.trim() || 'Reader'
   const initials = name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 
@@ -20,7 +23,7 @@ export default function Profile() {
   }))
   const totalNotes = perBook.reduce((s, x) => s + x.notes.length, 0)
   const stats = [
-    { label: 'On your shelf', value: books.filter((b) => b.shelf === 'reading').length },
+    { label: 'On your shelf', value: shelf.length },
     { label: 'Notes written', value: totalNotes },
     { label: 'Replies sent', value: perBook.reduce((s, x) => s + x.replies, 0) },
     { label: "Friends' notes read", value: perBook.reduce((s, x) => s + x.seen, 0) },
@@ -56,7 +59,7 @@ export default function Profile() {
             <img src={asset('/brand/yellow_spark.svg')} alt="" className="spark" />
             <h3>No annotations yet</h3>
             <p>Open a book and select any passage to leave your first note.</p>
-            <Link to="/read/alice" className="btn btn-primary">Start annotating</Link>
+            <Link to={`/read/${shelf.flatMap((i) => (i.kind === 'library' ? [i.id] : []))[0] ?? books[0].id}`} className="btn btn-primary">Start annotating</Link>
           </div>
         ) : (
           perBook
@@ -75,6 +78,7 @@ export default function Profile() {
                   {notes.map((n) => (
                     <li key={n.id}>
                       <Link to={`/read/${book.id}?note=mine:${n.id}`} className="annotation-card">
+                        {n.spoiler && <SpoilerTag />}
                         <div className="note-quote">{n.text}</div>
                         <div className="note-body">{n.comment}</div>
                         <div className="activity-when">{new Date(n.createdAt).toLocaleString()}</div>

@@ -1,6 +1,7 @@
 import { asset } from '../asset'
 import { useState } from 'react'
 import Avatar from './Avatar'
+import { SpoilerTag } from './Spoiler'
 import { SparkleIcon } from './Icons'
 import type { Friend } from '../data'
 import { isUnseen, type IndexedFriendMark, type Reply, type UserNote } from '../annotations'
@@ -92,6 +93,7 @@ export default function ReaderPanel(p: Props) {
                     <div className="note-item-head">
                       <SparkleIcon size={12} color="black" />
                       <span className="chapter">You · {new Date(e.n.createdAt).toLocaleDateString()}</span>
+                      {e.n.spoiler && <SpoilerTag />}
                     </div>
                     <div className="quote hl">{e.n.text}</div>
                     <div className="comment">{e.n.comment}</div>

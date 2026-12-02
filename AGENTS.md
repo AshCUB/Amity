@@ -9,7 +9,9 @@ React + TypeScript + Vite app for annotating ebooks with friends (mock data, no 
 - Deploy: pushing to `main` runs `.github/workflows/deploy.yml`, publishing to https://ashcub.github.io/Amity/. Reference files in `public/` via `asset()` from `src/asset.ts` (never hard-code `/...` paths), and use relative `url(...)` paths in `public/reader.css`.
 
 ## Layout
-- `src/pages/` – Home, Friends, FriendProfile, Profile, Reader (annotation page, uses epub.js), NotFound
+- `src/pages/` – Home, Friends, FriendProfile, Profile, Reader (annotation page, uses epub.js), AddBook (`/add?q=`), BookDetails (`/book/:bookId` for library books, `/book/ol/:workKey` for Open Library works), NotFound
+- `src/shelf.ts` – "My Shelf" store in localStorage (`amity:shelf`, defaults to books with `shelf: 'reading'`; holds library ids and Open Library works) + Open Library search/work fetchers and library summary loader. Open Library books have no ebook, so they only get a details page.
+- `public/summaries.json` – library book summaries extracted from each epub's `long-description` meta (regenerate if books change)
 - `src/components/ReaderPanel.tsx` – reader drawer (table of contents + notes list)
 - `src/settings.tsx` – settings context (name, text size, page color, friend-note toggle) persisted to localStorage; `SettingsModal` opens from the header gear
 - `src/data.ts` – mock books, friends, activity feed, and friend comment pools
@@ -20,5 +22,5 @@ React + TypeScript + Vite app for annotating ebooks with friends (mock data, no 
 - `public/reader.css` – styles injected into the epub iframe (fonts, squiggle underline)
 
 ## Notes
-- Books must be public domain only (currently Standard Ebooks editions: Alice, The Time Machine, Moby-Dick; covers extracted from each epub's `epub/images/cover.jpg`). Never add copyrighted/purchased ebooks.
+- Books must be public domain only (currently the 36 Standard Ebooks editions from `Downloads\Brand Studios\Amity Proj\Ebooks`; covers extracted from each epub's `epub/images/cover.jpg` and resized to 600px wide). Never add copyrighted/purchased ebooks.
 - Body font (Hank Round) lacks curly quotes/ellipsis glyphs; use ASCII `'` and `...` in UI strings.

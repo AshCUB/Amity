@@ -1,10 +1,12 @@
 import { asset } from '../asset'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import ePub from 'epubjs'
 import type { Book as EpubBook, Contents, Rendition } from 'epubjs'
 import Header from '../components/Header'
 import Avatar from '../components/Avatar'
+import { SpoilerTag } from '../components/Spoiler'
+import EmojiBar from '../components/EmojiBar'
 import ReaderPanel, { type PanelTab, type TocItem } from '../components/ReaderPanel'
 import { ChevronLeft, ChevronRight, HomeIcon, SparkleIcon } from '../components/Icons'
 import { getBook, getFriend } from '../data'
@@ -73,6 +75,9 @@ export default function Reader() {
   const [open, setOpen] = useState<OpenNote | null>(null)
   const [panel, setPanel] = useState<PanelTab | null>(null)
   const [draft, setDraft] = useState('')
+  const [spoiler, setSpoiler] = useState(false)
+  const noteInput = useRef<HTMLTextAreaElement>(null)
+  const replyInput = useRef<HTMLInputElement>(null)
   const [reply, setReply] = useState('')
 
   const place = useCallback((rect: DOMRect): Placement => {
@@ -212,6 +217,7 @@ export default function Reader() {
       if (!sel || !text || sel.rangeCount === 0) return
       clearSquiggle()
       setDraft('')
+      setSpoiler(false)
       setOpen({ kind: 'draft', cfi, text, ...place(frameRect(sel.getRangeAt(0).getBoundingClientRect(), contents.window)) })
     })
 
@@ -314,7 +320,7 @@ export default function Reader() {
 
   const saveDraft = () => {
     if (open?.kind !== 'draft' || !draft.trim()) return
-    const n: UserNote = { id: crypto.randomUUID(), cfi: open.cfi, text: open.text, comment: draft.trim(), createdAt: Date.now() }
+    const n: UserNote = { id: crypto.randomUUID(), cfi: open.cfi, text: open.text, comment: draft.trim(), createdAt: Date.now(), spoiler }
     setNotes((prev) => [...prev, n])
     addHighlight(n)
     clearSelection()
@@ -327,7 +333,29 @@ export default function Reader() {
     setReply('')
   }
 
-  const updateNote = (id: string, comment: string) => setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, comment } : n)))
+  const updateNote = (id: string, comment: string, isSpoiler: boolean) =>
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, comment, spoiler: isSpoiler } : n)))
+
+  /** Inserts an emoji at the text box's cursor (replacing any selection) and puts the cursor after it. */
+  const insertEmoji = (ref: RefObject<HTMLTextAreaElement | HTMLInputElement | null>, value: string, set: (v: string) => void) => (emoji: string) => {
+    const el = ref.current
+    const start = el?.selectionStart ?? value.length
+    const end = el?.selectionEnd ?? value.length
+    set(value.slice(0, start) + emoji + value.slice(end))
+    requestAnimationFrame(() => {
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(start + emoji.length, start + emoji.length)
+    })
+  }
+
+  const spoilerToggle = (
+    <label className="spoiler-toggle">
+      <input type="checkbox" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />
+      Mark as spoiler
+      <span className="hint">Friends see it blurred until they reveal it</span>
+    </label>
+  )
 
   const deleteNote = (n: UserNote) => {
     if (!confirm('Delete this annotation?')) return
@@ -366,6 +394,7 @@ export default function Reader() {
           )}
           <div className="reply-row">
             <input
+              ref={replyInput}
               className="text-input sm"
               placeholder={`Reply to ${firstName(partner.name)}...`}
               value={reply}
@@ -374,6 +403,7 @@ export default function Reader() {
             />
             <button className="btn btn-primary btn-sm" disabled={!reply.trim()} onClick={() => sendReply(open.mark.key)}>Send</button>
           </div>
+          <EmojiBar onPick={insertEmoji(replyInput, reply, setReply)} />
         </div>
       )
     }
@@ -388,13 +418,16 @@ export default function Reader() {
           </div>
           <p className="note-quote">{open.text}</p>
           <textarea
+            ref={noteInput}
             autoFocus
             placeholder="What do you think about this passage?"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveDraft() }}
           />
+          <EmojiBar onPick={insertEmoji(noteInput, draft, setDraft)} />
           <span className="hint note-hint">Ctrl+Enter to save</span>
+          {spoilerToggle}
           <div className="note-actions">
             <button className="btn btn-secondary btn-sm" onClick={() => { clearSelection(); close() }}>Cancel</button>
             <button className="btn btn-primary btn-sm" onClick={saveDraft} disabled={!draft.trim()}>Save note</button>
@@ -411,18 +444,21 @@ export default function Reader() {
         <div className="note-head">
           <SparkleIcon size={14} color="black" />
           <span className="who">You</span>
+          {n.spoiler && <SpoilerTag />}
           <span className="when">{new Date(n.createdAt).toLocaleDateString()}</span>
         </div>
         <p className="note-quote">{n.text}</p>
         {open.editing ? (
           <>
-            <textarea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <textarea ref={noteInput} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <EmojiBar onPick={insertEmoji(noteInput, draft, setDraft)} />
+            {spoilerToggle}
             <div className="note-actions">
               <button className="btn btn-secondary btn-sm" onClick={() => setOpen({ ...open, editing: false })}>Cancel</button>
               <button
                 className="btn btn-primary btn-sm"
                 disabled={!draft.trim()}
-                onClick={() => { updateNote(n.id, draft.trim()); setOpen({ ...open, editing: false }) }}
+                onClick={() => { updateNote(n.id, draft.trim(), spoiler); setOpen({ ...open, editing: false }) }}
               >
                 Save
               </button>
@@ -433,7 +469,7 @@ export default function Reader() {
             <div className="note-body">{n.comment}</div>
             <div className="note-actions">
               <button className="btn btn-secondary btn-sm" onClick={() => deleteNote(n)}>Delete</button>
-              <button className="btn btn-secondary btn-sm" onClick={() => { setDraft(n.comment); setOpen({ ...open, editing: true }) }}>Edit</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => { setDraft(n.comment); setSpoiler(!!n.spoiler); setOpen({ ...open, editing: true }) }}>Edit</button>
             </div>
           </>
         )}

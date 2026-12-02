@@ -9,6 +9,7 @@ export type UserNote = {
   text: string
   comment: string
   createdAt: number
+  spoiler?: boolean
 }
 
 export type Progress = { cfi: string; percent?: number; chapter?: string; at?: number }
@@ -131,7 +132,7 @@ export type IndexedFriendMark = FriendMark & { chapter?: string; href: string; i
 
 export const isUnseen = (m: IndexedFriendMark, seen: Set<string>) => !!m.isNew && !seen.has(m.key)
 
-const INDEX_VERSION = 2
+const INDEX_VERSION = 3
 const indexCache = new Map<string, Promise<IndexedFriendMark[]>>()
 
 const flatToc = (items: any[]): any[] => items.flatMap((i) => [i, ...flatToc(i.subitems ?? [])])
